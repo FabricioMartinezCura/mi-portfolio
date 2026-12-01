@@ -1,0 +1,473 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Panel de administración</title>
+<style>
+:root { --bg:#f6f5f1; --card:#fff; --fg:#17181c; --muted:#666a72; --line:#e0dfd8; --accent:#2740d9; --danger:#b3261e; --ok:#17803d; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
+.center { max-width: 460px; margin: 12vh auto; padding: 0 16px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 20px; }
+h1 { font-size: 1.5rem; margin: 0 0 6px; }
+h2 { font-size: 1.15rem; margin: 0 0 14px; }
+p { margin: 0 0 12px; }
+.muted { color: var(--muted); }
+.bar { position: sticky; top: 0; z-index: 5; background: var(--card); border-bottom: 1px solid var(--line); }
+.bar-in { max-width: 940px; margin: 0 auto; padding: 10px 16px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.bar-in .grow { flex: 1 1 200px; min-width: 0; }
+.bar-in strong { display: block; }
+.status { font-size: 14px; min-height: 1.3em; }
+.status.ok { color: var(--ok); } .status.err { color: var(--danger); } .dirty { color: #8a5a00; font-size: 14px; }
+.wrap { max-width: 940px; margin: 0 auto; padding: 18px 16px 80px; }
+.tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 16px; }
+.tabs button { font: inherit; border: 1px solid var(--line); background: var(--card); padding: 9px 16px; border-radius: 999px; cursor: pointer; }
+.tabs button[aria-pressed="true"] { background: var(--fg); color: #fff; border-color: var(--fg); }
+.sec { margin-bottom: 18px; }
+.grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 16px; }
+@media (max-width: 640px) { .grid { grid-template-columns: minmax(0, 1fr); } }
+.f { display: block; margin-bottom: 14px; min-width: 0; }
+.l { display: block; font-weight: 600; font-size: 14px; margin-bottom: 4px; }
+.h { display: block; font-size: 13px; color: var(--muted); margin-top: 4px; }
+input[type=text], input[type=email], input[type=password], input[type=url], textarea, select { width: 100%; font: inherit; padding: 10px 12px; border: 1px solid #cfcdc4; border-radius: 8px; background: #fff; color: var(--fg); }
+textarea { resize: vertical; }
+input:focus, textarea:focus, select:focus, button:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+input[type=color] { width: 64px; height: 40px; padding: 2px; border: 1px solid #cfcdc4; border-radius: 8px; background: #fff; }
+.btn { font: inherit; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 10px 16px; border-radius: 8px; border: 1px solid #cfcdc4; background: #fff; color: var(--fg); cursor: pointer; text-decoration: none; }
+.btn:hover { border-color: var(--fg); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.btn.danger { color: var(--danger); }
+.btn.ghost { border-color: transparent; background: transparent; }
+.btn.sm { padding: 6px 10px; font-size: 14px; }
+.btn[disabled] { opacity: .55; cursor: wait; }
+.row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: start; padding: 12px; border: 1px solid var(--line); border-radius: 10px; margin-bottom: 10px; background: #fcfcfa; }
+.ctrls { display: flex; gap: 4px; }
+.ctrls .btn { padding: 6px 10px; }
+.img-row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.thumb { width: 112px; height: 72px; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); background: #eceae3; display: flex; align-items: center; justify-content: center; font-size: 12px; color: var(--muted); }
+.img-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+details { border: 1px solid var(--line); border-radius: 12px; background: var(--card); margin-bottom: 12px; }
+summary { cursor: pointer; padding: 14px 16px; font-weight: 600; display: flex; gap: 10px; align-items: center; justify-content: space-between; list-style: none; }
+summary::-webkit-details-marker { display: none; }
+summary .n { color: var(--muted); font-weight: 400; margin-right: 8px; }
+.dbody { padding: 4px 16px 16px; border-top: 1px solid var(--line); }
+.gal { display: grid; grid-template-columns: 112px minmax(0, 1fr) auto; gap: 10px; align-items: start; padding: 10px; border: 1px solid var(--line); border-radius: 10px; margin-bottom: 8px; background: #fcfcfa; }
+.gal .fields { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 8px; }
+@media (max-width: 640px) { .gal { grid-template-columns: 88px minmax(0, 1fr); } .gal .ctrls { grid-column: 1 / -1; } .gal .fields { grid-template-columns: minmax(0, 1fr); } .thumb { width: 88px; height: 60px; } }
+.note { background: #eef1ff; border: 1px solid #ccd3ff; border-radius: 10px; padding: 12px 14px; font-size: 14px; margin-bottom: 16px; }
+.footer-tools { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 24px; }
+.error { color: var(--danger); font-size: 14px; min-height: 1.3em; }
+</style>
+</head>
+<body>
+<div id="root"><p class="center muted">Cargando…</p></div>
+<script src="config.js"></script>
+<script src="content-default.js"></script>
+<script>
+(function () {
+  'use strict';
+  var root = document.getElementById('root');
+  var URL_ = String(window.SUPABASE_URL || '').replace(/\/+$/, '');
+  var KEY = String(window.SUPABASE_KEY || '');
+  var S = null, session = null, dirty = false, busy = false;
+  var ui = { tab: 'general', open: {}, status: '', kind: '' };
+  var SESSION_KEY = 'portfolio_admin_session';
+
+  /* ---------- utilidades ---------- */
+  function configured() { return !!(URL_ && KEY && !/PEGAR_AQUI/.test(URL_ + KEY)); }
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function clone(x) { return JSON.parse(JSON.stringify(x)); }
+  function getPath(o, p) { return p.split('.').reduce(function (a, k) { return a == null ? undefined : a[k]; }, o); }
+  function setPath(o, p, v) {
+    var ks = p.split('.'), last = ks.pop();
+    var t = ks.reduce(function (a, k) { return a[k]; }, o);
+    t[last] = v;
+  }
+  function uid() { return 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5); }
+  function slugify(t) {
+    var s = String(t || '').toLowerCase();
+    if (s.normalize) s = s.normalize('NFD').replace(/[̀-ͯ]/g, '');
+    return s.replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'proyecto';
+  }
+  function normalize(data) {
+    var def = window.DEFAULT_CONTENT;
+    var d = data && typeof data === 'object' ? data : {};
+    var site = Object.assign({}, def.site, d.site || {});
+    site.colors = Object.assign({}, def.site.colors, (d.site && d.site.colors) || {});
+    if (!Array.isArray(site.social)) site.social = [];
+    if (!Array.isArray(site.skills)) site.skills = [];
+    var projects = (Array.isArray(d.projects) ? d.projects : []).map(function (p) {
+      p = Object.assign({ id: uid(), slug: '', title: '', year: '', role: '', kind: '', site: '', code: '', summary: '', cover: '' }, p);
+      p.stack = Array.isArray(p.stack) ? p.stack : [];
+      p.images = Array.isArray(p.images) ? p.images : [];
+      p.hues = Array.isArray(p.hues) && p.hues.length >= 3 ? p.hues : [18, 45, 345];
+      if (!p.id) p.id = uid();
+      return p;
+    });
+    return { site: site, projects: projects };
+  }
+
+  /* ---------- sesión y conexión con Supabase ---------- */
+  function loadSession() { try { return JSON.parse(localStorage.getItem(SESSION_KEY) || 'null'); } catch (e) { return null; } }
+  function storeSession(s) {
+    try { if (s) localStorage.setItem(SESSION_KEY, JSON.stringify(s)); else localStorage.removeItem(SESSION_KEY); } catch (e) {}
+  }
+  function sessionFrom(j) {
+    return { access_token: j.access_token, refresh_token: j.refresh_token, expires_at: Math.floor(Date.now() / 1000) + (+j.expires_in || 3600), email: (j.user && j.user.email) || '' };
+  }
+  function authMsg(j, fallback) {
+    var m = (j && (j.error_description || j.msg || j.message || j.error)) || fallback;
+    if (/invalid login/i.test(m)) return 'El email o la contraseña no son correctos.';
+    if (/not confirmed/i.test(m)) return 'Falta confirmar el usuario. En Supabase, al crearlo, hay que tildar "Auto Confirm User".';
+    return m;
+  }
+  function login(email, pass) {
+    return fetch(URL_ + '/auth/v1/token?grant_type=password', {
+      method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: email, password: pass })
+    }).then(function (r) {
+      return r.json().then(function (j) {
+        if (!r.ok) throw new Error(authMsg(j, 'No se pudo entrar.'));
+        return j;
+      });
+    });
+  }
+  function token() {
+    if (!session) return Promise.reject(new Error('La sesión terminó. Volvé a entrar.'));
+    if (session.expires_at - 60 > Date.now() / 1000) return Promise.resolve(session.access_token);
+    return fetch(URL_ + '/auth/v1/token?grant_type=refresh_token', {
+      method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ refresh_token: session.refresh_token })
+    }).then(function (r) {
+      return r.json().then(function (j) {
+        if (!r.ok) { session = null; storeSession(null); throw new Error('La sesión terminó. Volvé a entrar.'); }
+        session = sessionFrom(j); storeSession(session);
+        return session.access_token;
+      });
+    });
+  }
+  function authed(path, opts) {
+    return token().then(function (t) {
+      opts = opts || {};
+      opts.headers = Object.assign({ apikey: KEY, Authorization: 'Bearer ' + t }, opts.headers || {});
+      return fetch(URL_ + path, opts);
+    });
+  }
+  function loadContent() {
+    return authed('/rest/v1/site_content?id=eq.main&select=data').then(function (r) {
+      if (!r.ok) throw new Error('No se pudo leer el contenido (error ' + r.status + '). ¿Corriste el archivo supabase.sql en Supabase?');
+      return r.json();
+    }).then(function (rows) {
+      return rows && rows[0] && rows[0].data ? rows[0].data : clone(window.DEFAULT_CONTENT);
+    });
+  }
+  function fixSlugs() {
+    var used = {}, reserved = ['inicio', 'sobre-mi', 'proyectos', 'habilidades', 'contacto'];
+    S.projects.forEach(function (p) {
+      var s = slugify(p.slug || p.title);
+      if (reserved.indexOf(s) >= 0) s += '-proyecto';
+      var base = s, n = 2;
+      while (used[s]) { s = base + '-' + (n++); }
+      used[s] = 1; p.slug = s;
+    });
+  }
+  function save() {
+    if (busy) return;
+    fixSlugs();
+    busy = true; setStatus('Guardando…', ''); updateBar();
+    authed('/rest/v1/site_content?on_conflict=id', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' },
+      body: JSON.stringify({ id: 'main', data: S, updated_at: new Date().toISOString() })
+    }).then(function (r) {
+      if (!r.ok) return r.text().then(function (t) { throw new Error('No se pudo guardar (error ' + r.status + '). ' + t.slice(0, 160)); });
+      dirty = false; setStatus('Guardado. Ya se ve en tu página pública.', 'ok');
+    }).catch(function (e) {
+      setStatus(e.message, 'err');
+    }).then(function () { busy = false; updateBar(); });
+  }
+
+  /* ---------- fotos ---------- */
+  function prepare(file) {
+    return new Promise(function (resolve) {
+      if (!/^image\/(jpeg|png|webp)$/.test(file.type) || file.size < 350000) return resolve(file);
+      var img = new Image(), u = URL.createObjectURL(file);
+      img.onload = function () {
+        URL.revokeObjectURL(u);
+        var w = img.naturalWidth, h = img.naturalHeight, k = Math.min(1, 2200 / Math.max(w, h));
+        var c = document.createElement('canvas');
+        c.width = Math.round(w * k); c.height = Math.round(h * k);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        c.toBlob(function (b) {
+          if (b && b.type === 'image/webp') return resolve(b);
+          c.toBlob(function (b2) { resolve(b2 || file); }, 'image/jpeg', 0.88);
+        }, 'image/webp', 0.88);
+      };
+      img.onerror = function () { URL.revokeObjectURL(u); resolve(file); };
+      img.src = u;
+    });
+  }
+  function extOf(t) { return { 'image/webp': 'webp', 'image/jpeg': 'jpg', 'image/png': 'png', 'image/gif': 'gif', 'image/svg+xml': 'svg' }[t] || 'img'; }
+  function upload(file) {
+    if (!/^image\//.test(file.type)) return Promise.reject(new Error('Ese archivo no es una imagen.'));
+    return prepare(file).then(function (blob) {
+      var type = blob.type || file.type;
+      var path = 'img/' + Date.now() + '-' + Math.random().toString(36).slice(2, 7) + '.' + extOf(type);
+      return authed('/storage/v1/object/portfolio/' + path, {
+        method: 'POST', headers: { 'Content-Type': type, 'x-upsert': 'false', 'cache-control': 'max-age=31536000' }, body: blob
+      }).then(function (r) {
+        if (!r.ok) return r.json().catch(function () { return {}; }).then(function (j) {
+          throw new Error('No se pudo subir la foto: ' + (j.message || j.error || r.status));
+        });
+        return URL_ + '/storage/v1/object/public/portfolio/' + path;
+      });
+    });
+  }
+
+  /* ---------- estado visible ---------- */
+  function setStatus(msg, kind) {
+    ui.status = msg; ui.kind = kind || '';
+    var el = document.getElementById('status');
+    if (el) { el.textContent = msg; el.className = 'status ' + ui.kind; }
+  }
+  function updateBar() {
+    var d = document.getElementById('dirty'); if (d) d.textContent = dirty ? '● Cambios sin guardar' : '';
+    var b = document.getElementById('save'); if (b) b.disabled = busy;
+  }
+  function markDirty() { dirty = true; if (ui.kind === 'ok') setStatus('', ''); updateBar(); }
+
+  /* ---------- piezas de formulario ---------- */
+  function F(label, path, o) {
+    o = o || {};
+    var v = getPath(S, path);
+    if (o.list) v = (v || []).join(', ');
+    if (v == null) v = '';
+    var attrs = ' data-path="' + path + '"' + (o.list ? ' data-list="1"' : '');
+    var ctl = o.area
+      ? '<textarea rows="' + (o.rows || 4) + '"' + attrs + '>' + esc(v) + '</textarea>'
+      : '<input type="' + (o.type || 'text') + '" value="' + esc(v) + '"' + attrs + (o.ph ? ' placeholder="' + esc(o.ph) + '"' : '') + '>';
+    return '<label class="f"><span class="l">' + label + '</span>' + ctl + (o.help ? '<span class="h">' + o.help + '</span>' : '') + '</label>';
+  }
+  function COLOR(label, path) {
+    var v = getPath(S, path);
+    if (!/^#[0-9a-f]{6}$/i.test(v || '')) v = '#000000';
+    return '<label class="f"><span class="l">' + label + '</span><input type="color" value="' + esc(v) + '" data-path="' + path + '"></label>';
+  }
+  function IMG(label, path, help) {
+    var v = getPath(S, path) || '';
+    return '<div class="f"><span class="l">' + label + '</span><div class="img-row">' +
+      (v ? '<img class="thumb" src="' + esc(v) + '" alt="">' : '<div class="thumb">Sin imagen</div>') +
+      '<div class="img-actions"><label class="btn sm">Elegir foto<input type="file" accept="image/*" hidden data-upload="' + path + '"></label>' +
+      (v ? '<button type="button" class="btn sm ghost" data-act="clear" data-path="' + path + '">Quitar</button>' : '') +
+      '</div></div>' + (help ? '<span class="h">' + help + '</span>' : '') + '</div>';
+  }
+  function CTRLS(arr, i, n) {
+    return '<div class="ctrls">' +
+      '<button type="button" class="btn sm" title="Subir" data-act="up" data-arr="' + arr + '" data-i="' + i + '"' + (i === 0 ? ' disabled' : '') + '>↑</button>' +
+      '<button type="button" class="btn sm" title="Bajar" data-act="down" data-arr="' + arr + '" data-i="' + i + '"' + (i === n - 1 ? ' disabled' : '') + '>↓</button>' +
+      '<button type="button" class="btn sm danger" title="Borrar" data-act="del" data-arr="' + arr + '" data-i="' + i + '">Borrar</button></div>';
+  }
+
+  /* ---------- pestañas ---------- */
+  function tabGeneral() {
+    return '<div class="card sec"><h2>Textos principales</h2><div class="grid">' +
+      F('Título de la pestaña del navegador', 'site.pageTitle') +
+      F('Tu nombre (es el título gigante)', 'site.name') +
+      F('A qué te dedicás', 'site.role') +
+      F('Ciudad (aparece arriba, junto a la hora)', 'site.city') +
+      F('Zona horaria del reloj', 'site.timezone', { help: 'Ejemplo: America/Argentina/Buenos_Aires' }) +
+      F('Origen (de dónde sos)', 'site.born') +
+      F('Año (aparece como ©)', 'site.year') +
+      F('Título de la sección de proyectos', 'site.projectsTitle') +
+      F('Título grande del contacto', 'site.contactTitle') +
+      '</div>' + F('Sobre mí', 'site.about', { area: 1, rows: 6, help: 'Se ve en grande en la portada, palabra por palabra al bajar.' }) + '</div>' +
+      '<div class="card sec"><h2>Logo e imagen de portada</h2><div class="grid">' +
+      F('Logo en texto (arriba a la izquierda)', 'site.logoText') +
+      IMG('Logo en imagen (opcional)', 'site.logoImage', 'Si subís una imagen, reemplaza al texto del logo. Mejor si es PNG con fondo transparente.') +
+      '</div>' + IMG('Imagen de la portada (opcional)', 'site.heroImage', 'Si no subís nada, se muestra un fondo de colores.') + '</div>' +
+      '<div class="card sec"><h2>Colores</h2><div class="grid">' +
+      COLOR('Fondo', 'site.colors.bg') + COLOR('Texto', 'site.colors.fg') + COLOR('Texto suave', 'site.colors.muted') +
+      '</div><p class="h">Los grises y los bordes se calculan solos a partir de estos tres.</p></div>';
+  }
+  function tabContacto() {
+    var rows = S.site.social.map(function (s, i) {
+      return '<div class="row"><div class="grid">' + F('Nombre de la red', 'site.social.' + i + '.label', { ph: 'Instagram' }) +
+        F('Enlace (empieza con https://)', 'site.social.' + i + '.url', { ph: 'https://' }) + '</div>' + CTRLS('site.social', i, S.site.social.length) + '</div>';
+    }).join('');
+    return '<div class="card sec"><h2>Datos de contacto</h2><div class="grid">' +
+      F('Email', 'site.email', { type: 'email' }) + F('Teléfono', 'site.phone') + '</div></div>' +
+      '<div class="card sec"><h2>Redes y enlaces</h2>' + (rows || '<p class="muted">Todavía no agregaste ninguno.</p>') +
+      '<button type="button" class="btn" data-act="add" data-kind="social">+ Agregar red</button></div>';
+  }
+  function tabHabilidades() {
+    var rows = S.site.skills.map(function (s, i) {
+      return '<div class="row"><div>' + F('Título', 'site.skills.' + i + '.title') +
+        F('Descripción', 'site.skills.' + i + '.text', { area: 1, rows: 2 }) + '</div>' + CTRLS('site.skills', i, S.site.skills.length) + '</div>';
+    }).join('');
+    return '<div class="card sec"><h2>Habilidades y servicios</h2>' + (rows || '<p class="muted">Todavía no agregaste ninguna.</p>') +
+      '<button type="button" class="btn" data-act="add" data-kind="skill">+ Agregar habilidad</button></div>';
+  }
+  function galleryRow(pi, j, im, n) {
+    var base = 'projects.' + pi + '.images.' + j;
+    return '<div class="gal">' +
+      (im.url ? '<img class="thumb" src="' + esc(im.url) + '" alt="">' : '<div class="thumb">Ejemplo</div>') +
+      '<div><div class="fields">' + F('Texto debajo de la foto', base + '.caption') +
+      '<label class="f"><span class="l">Tamaño</span><select data-path="' + base + '.size">' +
+      [['full', 'Ancha (todo el ancho)'], ['half', 'Mitad (dos por fila)'], ['center', 'Centrada (angosta)']].map(function (o) {
+        return '<option value="' + o[0] + '"' + (im.size === o[0] ? ' selected' : '') + '>' + o[1] + '</option>';
+      }).join('') + '</select></label></div>' +
+      '<label class="btn sm">' + (im.url ? 'Cambiar foto' : 'Elegir foto') + '<input type="file" accept="image/*" hidden data-upload="' + base + '.url"></label></div>' +
+      CTRLS('projects.' + pi + '.images', j, n) + '</div>';
+  }
+  function tabProyectos() {
+    var list = S.projects.map(function (p, i) {
+      var open = ui.open[p.id] ? ' open' : '';
+      var gal = p.images.map(function (im, j) { return galleryRow(i, j, im, p.images.length); }).join('');
+      var b = 'projects.' + i + '.';
+      return '<details data-id="' + esc(p.id) + '"' + open + '><summary><span><span class="n">' + String(i + 1).padStart(2, '0') + '</span>' + esc(p.title || 'Sin título') + '</span></summary><div class="dbody">' +
+        '<div class="grid" style="margin-top:14px">' + F('Nombre del proyecto', b + 'title') + F('Año', b + 'year') +
+        F('Tu rol', b + 'role', { ph: 'Diseño y desarrollo' }) + F('Tipo', b + 'kind', { ph: 'Salud · Aplicación web', help: 'Podés separar con un punto medio ( · ) para que se muestre en dos líneas.' }) +
+        F('Tecnologías (separadas por coma)', b + 'stack', { list: 1, ph: 'React, Node.js' }) +
+        F('Enlace al sitio', b + 'site', { ph: 'https://' }) + F('Enlace al código', b + 'code', { ph: 'https://' }) + '</div>' +
+        F('Resumen', b + 'summary', { area: 1, rows: 4 }) +
+        IMG('Imagen de la tarjeta', b + 'cover', 'Es la foto grande que se ve en la lista de proyectos. Si no subís una, se usa un fondo de colores.') +
+        '<h2 style="margin-top:8px">Galería de fotos</h2>' + (gal || '<p class="muted">Todavía no hay fotos.</p>') +
+        '<label class="btn">+ Agregar fotos<input type="file" accept="image/*" multiple hidden data-upload-many="projects.' + i + '.images"></label>' +
+        '<div class="footer-tools">' + CTRLS('projects', i, S.projects.length).replace('Borrar', 'Borrar proyecto') + '</div></div></details>';
+    }).join('');
+    return '<div class="note">Tocá un proyecto para abrirlo. Para cambiar el orden usá las flechas ↑ ↓ al final de cada uno.</div>' + list +
+      '<button type="button" class="btn primary" data-act="add" data-kind="project">+ Nuevo proyecto</button>';
+  }
+
+  /* ---------- pantallas ---------- */
+  function loginHtml(err) {
+    return '<div class="center"><div class="card"><h1>Panel de administración</h1><p class="muted">Entrá con el email y la contraseña que creaste en Supabase.</p>' +
+      '<form id="login"><label class="f"><span class="l">Email</span><input type="email" id="em" autocomplete="username" required></label>' +
+      '<label class="f"><span class="l">Contraseña</span><input type="password" id="pw" autocomplete="current-password" required></label>' +
+      '<p class="error" id="err">' + esc(err || '') + '</p><button class="btn primary" id="go" type="submit">Entrar</button></form></div></div>';
+  }
+  function notConfiguredHtml() {
+    return '<div class="center"><div class="card"><h1>Falta un paso</h1><p>El archivo <strong>config.js</strong> todavía tiene los textos de ejemplo.</p>' +
+      '<p class="muted">Abrilo y pegá tu URL y tu clave pública de Supabase (Parte 2 de la guía). Después subí el archivo de nuevo a GitHub.</p></div></div>';
+  }
+  function editorHtml() {
+    var tabs = [['general', 'General'], ['contacto', 'Contacto'], ['habilidades', 'Habilidades'], ['proyectos', 'Proyectos']];
+    var body = ui.tab === 'contacto' ? tabContacto() : ui.tab === 'habilidades' ? tabHabilidades() : ui.tab === 'proyectos' ? tabProyectos() : tabGeneral();
+    return '<div class="bar"><div class="bar-in"><div class="grow"><strong>Panel de administración</strong><span class="muted" style="font-size:13px">' + esc(session.email) + '</span></div>' +
+      '<span class="dirty" id="dirty">' + (dirty ? '● Cambios sin guardar' : '') + '</span>' +
+      '<a class="btn" href="index.html" target="_blank" rel="noopener">Ver mi página ↗</a>' +
+      '<button class="btn primary" id="save" data-act="save"' + (busy ? ' disabled' : '') + '>Guardar cambios</button>' +
+      '<button class="btn ghost" data-act="logout">Salir</button></div>' +
+      '<div class="bar-in" style="padding-top:0"><span id="status" class="status ' + ui.kind + '">' + esc(ui.status) + '</span></div></div>' +
+      '<div class="wrap"><div class="tabs">' + tabs.map(function (t) {
+        return '<button type="button" data-act="tab" data-tab="' + t[0] + '" aria-pressed="' + (ui.tab === t[0]) + '">' + t[1] + '</button>';
+      }).join('') + '</div>' + body +
+      '<div class="footer-tools"><button class="btn" data-act="export">Descargar copia de seguridad</button>' +
+      '<button class="btn danger" data-act="reset">Volver al contenido de ejemplo</button></div></div>';
+  }
+  function render() {
+    if (!configured()) { root.innerHTML = notConfiguredHtml(); return; }
+    if (!session) { root.innerHTML = loginHtml(); return; }
+    if (!S) { root.innerHTML = '<p class="center muted">Cargando tu contenido…</p>'; return; }
+    root.innerHTML = editorHtml();
+  }
+  function enter() {
+    S = null; render();
+    loadContent().then(function (d) { S = normalize(d); dirty = false; render(); })
+      .catch(function (e) {
+        if (!session) { root.innerHTML = loginHtml(e.message); return; }
+        root.innerHTML = '<div class="center"><div class="card"><h1>No pude cargar</h1><p class="error">' + esc(e.message) + '</p><button class="btn" data-act="logout">Salir</button></div></div>';
+      });
+  }
+
+  /* ---------- eventos ---------- */
+  root.addEventListener('input', function (e) {
+    var el = e.target, p = el.getAttribute && el.getAttribute('data-path');
+    if (!p || !S) return;
+    var v = el.value;
+    if (el.hasAttribute('data-list')) v = v.split(',').map(function (x) { return x.trim(); }).filter(Boolean);
+    setPath(S, p, v); markDirty();
+  });
+  root.addEventListener('toggle', function (e) {
+    var d = e.target;
+    if (d.tagName === 'DETAILS' && d.dataset.id) ui.open[d.dataset.id] = d.open;
+  }, true);
+  root.addEventListener('submit', function (e) {
+    if (e.target.id !== 'login') return;
+    e.preventDefault();
+    var btn = document.getElementById('go'), err = document.getElementById('err');
+    btn.disabled = true; err.textContent = '';
+    login(document.getElementById('em').value.trim(), document.getElementById('pw').value).then(function (j) {
+      session = sessionFrom(j); storeSession(session); enter();
+    }).catch(function (x) { err.textContent = x.message; btn.disabled = false; });
+  });
+  root.addEventListener('change', function (e) {
+    var el = e.target;
+    if (el.type !== 'file' || !el.files || !el.files.length || !S) return;
+    var files = Array.prototype.slice.call(el.files);
+    var one = el.getAttribute('data-upload'), many = el.getAttribute('data-upload-many');
+    setStatus('Subiendo ' + (files.length > 1 ? files.length + ' fotos' : 'la foto') + '…', '');
+    var chain = Promise.resolve();
+    files.forEach(function (f) {
+      chain = chain.then(function () { return upload(f); }).then(function (url) {
+        if (one) setPath(S, one, url);
+        else if (many) getPath(S, many).push({ url: url, caption: '', size: 'full' });
+      });
+    });
+    chain.then(function () { markDirty(); render(); setStatus('Foto subida. Recordá tocar "Guardar cambios".', 'ok'); })
+      .catch(function (x) { setStatus(x.message, 'err'); });
+  });
+  root.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-act]');
+    if (!b) return;
+    var act = b.getAttribute('data-act'), arr, i;
+    if (act === 'tab') { ui.tab = b.getAttribute('data-tab'); render(); window.scrollTo(0, 0); }
+    else if (act === 'save') save();
+    else if (act === 'logout') { session = null; S = null; storeSession(null); dirty = false; render(); }
+    else if (act === 'clear') { setPath(S, b.getAttribute('data-path'), ''); markDirty(); render(); }
+    else if (act === 'up' || act === 'down' || act === 'del') {
+      arr = getPath(S, b.getAttribute('data-arr')); i = +b.getAttribute('data-i');
+      if (act === 'del') { if (!window.confirm('¿Seguro que querés borrar esto?')) return; arr.splice(i, 1); }
+      else { var j = act === 'up' ? i - 1 : i + 1; if (j < 0 || j >= arr.length) return; var t = arr[i]; arr[i] = arr[j]; arr[j] = t; }
+      markDirty(); render();
+    }
+    else if (act === 'add') {
+      var k = b.getAttribute('data-kind');
+      if (k === 'social') S.site.social.push({ label: '', url: '' });
+      if (k === 'skill') S.site.skills.push({ title: '', text: '' });
+      if (k === 'project') {
+        var h = Math.floor(Math.random() * 360), p = { id: uid(), slug: '', title: 'Nuevo proyecto', year: String(new Date().getFullYear()), role: '', kind: '', stack: [], site: '', code: '', summary: '', cover: '', hues: [h, (h + 70) % 360, (h + 200) % 360], images: [] };
+        S.projects.push(p); ui.open[p.id] = true;
+      }
+      markDirty(); render();
+    }
+    else if (act === 'export') {
+      var blob = new Blob([JSON.stringify(S, null, 2)], { type: 'application/json' });
+      var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'copia-portfolio.json';
+      document.body.appendChild(a); a.click(); a.remove();
+    }
+    else if (act === 'reset') {
+      if (!window.confirm('Esto reemplaza lo que tenés en pantalla por el contenido de ejemplo. No se guarda hasta que toques "Guardar cambios". ¿Seguir?')) return;
+      S = normalize(clone(window.DEFAULT_CONTENT)); markDirty(); render();
+    }
+  });
+  document.addEventListener('keydown', function (e) {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's' && S && session) { e.preventDefault(); save(); }
+  });
+  window.addEventListener('beforeunload', function (e) { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
+
+  /* ---------- arranque ---------- */
+  if (configured()) {
+    session = loadSession();
+    if (session) enter(); else render();
+  } else render();
+})();
+</script>
+</body>
+</html>
